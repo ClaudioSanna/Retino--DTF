@@ -1,0 +1,235 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Retino • Studio DTF</title>
+<meta name="theme-color" content="#103f38"><meta name="apple-mobile-web-app-title" content="Retino"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="icon" href="./Retino.png"><link rel="apple-touch-icon" href="./Retino.png"><link rel="manifest" crossorigin="use-credentials" href="./manifest.webmanifest"><style>
+*{box-sizing:border-box}body{background:#eeefea;color:#232622;font:15px system-ui;margin:3vw auto;padding:0 3vw;max-width:1450px}header,nav,label,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}h1{letter-spacing:-2px;margin:0}h1:before{content:'⠿';color:#ed5125;margin-right:8px}small,p{color:#62655f;line-height:1.55;font-size:13px}main{display:grid;grid-template-columns: minmax(0,1fr) 320px;gap:18px;margin-top:22px}section,aside{background:white;border-radius:20px;padding:20px}section{display:flex;flex-direction:column}button,select,.open,input[type=number]{background:#eeefea;border:none;border-radius:10px;padding:11px;font:inherit;cursor:pointer}button:hover,.open:hover{filter:brightness(.92)}.open{background:#222620;color:white}#save{background:#ff602e;color:#191812;font-weight:700;width:100%;padding:15px}label{margin-top:15px;font-weight:550}input[type=range]{width:100%;accent-color:#e94c1e}input[type=number]{width:85px}input[type=color]{height:34px;border:0;background:white;cursor:pointer}output{color:#bf421c}#stage{margin:16px 0;flex:1;display:grid;place-items:center;overflow:auto;min-height:320px;height:62vh;border-radius:12px;background:#ddd}canvas{display:block;max-width:100%;max-height:62vh;cursor:crosshair;image-rendering:auto}#stage.zoom{display:block;flex:none} .zoom canvas{max-width:none;max-height:none}#stage.grid{background:repeating-conic-gradient(#ddd 0 25%,white 0 50%) 0/24px 24px}hr{border:none;border-top:1px solid #ddd;margin:19px 0}nav{flex-wrap:wrap}footer{font-size:13px;flex-wrap:wrap}@media(max-width:800px){main{grid-template-columns:100%}#stage{height:42vh}canvas{max-height:42vh}}
+
+body{font:17px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;margin:24px auto}
+small,p,footer{font-size:15px;color:#484f49}h1 small{letter-spacing:1.5px;font-size:13px}
+label{font-weight:600}output{font-variant-numeric:tabular-nums;color:#9e3516}
+section,aside{box-shadow:0 2px 10px #18281709}
+@media(min-width:901px){main{grid-template-columns:minmax(0,1fr) 375px;align-items:start}section{position:sticky;top:14px}}
+@media(max-width:900px){main{grid-template-columns:100%}}
+#auto{background:#154f43;color:white;font-weight:600;width:100%}
+#reset{font-size:15px;padding:8px 12px}
+#note{margin:10px 0 0}#note:empty{display:none}
+#tools{margin-bottom:14px}input[type=range]{height:22px;margin:6px 0}
+input[type=color]{width:60px;height:40px;padding:0}
+button:disabled{opacity:.55}#msg{overflow-wrap:anywhere}
+
+h1:before{display:none}h1 img{vertical-align:middle;border-radius:22%;margin-right:10px}
+#share{width:100%;margin-top:10px;background:#154f43;color:white;font-weight:600}
+button,select,.open{min-height:44px;touch-action:manipulation}
+#stage{grid-template-columns:minmax(0,1fr)}
+@media(max-width:600px){
+body{margin:12px auto;padding-bottom:env(safe-area-inset-bottom)}
+main{margin-top:12px;gap:12px}section,aside{padding:14px;min-width:0}
+h1{font-size:24px;letter-spacing:-1px}h1 small{display:none}h1 img{width:38px;height:38px;margin-right:6px}
+.open,select,#zoom{font-size:16px;padding:8px}
+#stage{height:36svh;min-height:190px;margin:10px 0}canvas{max-height:36svh}
+#msg{margin:6px 0 0}input[type=range]{height:32px}
+}
+</style>
+<header><h1><img width="48" height="48" alt="" src="./Retino.png">Retino <small>STUDIO DTF</small></h1><label class="open" style="margin:0">＋ Apri immagine<input hidden id="file" type="file" accept="image/png,image/jpeg,image/webp"></label></header>
+<div id="setup" hidden style="margin-top:14px">
+<button id="install" style="background:#154f43;color:white;width:100%;font-weight:600">Installa Retino</button>
+<p id="guide" hidden>Apri questa pagina in Chrome su Android. Tocca ⋮ → Aggiungi a schermata Home → Installa. Se compare solo “Crea scorciatoia”, aggiorna Chrome e riprova dopo aver ricaricato la pagina.</p>
+</div>
+<small id="offline" role="status"></small>
+<script>
+const panel=document.getElementById('setup'),installBtn=document.getElementById('install'),guide=document.getElementById('guide')
+let pendingInstall
+panel.hidden=matchMedia('(display-mode: standalone)').matches||!/Android/i.test(navigator.userAgent)
+window.addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault()
+ pendingInstall=event
+ panel.hidden=false
+ guide.hidden=true
+})
+installBtn.onclick=async()=>{
+ if(!pendingInstall){guide.hidden=!guide.hidden;return}
+ const request=pendingInstall
+ pendingInstall=null
+ try{await request.prompt();if((await request.userChoice).outcome==='accepted')panel.hidden=true}
+ catch{guide.hidden=false}
+}
+window.addEventListener('appinstalled',()=>panel.hidden=true)
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+ document.getElementById('offline').textContent='✓ Disponibile offline'
+ }).catch(()=>document.getElementById('offline').textContent='Modalità offline non disponibile')
+}
+</script>
+<main><section><nav><select id="mode"><option>Su tessuto</option><option>Trasparenza</option><option>Originale</option></select><button id="zoom">Vedi al 100%</button></nav>
+<div id="stage"><canvas id="view"></canvas></div><footer><span id="info"></span><b id="coverage"></b></footer><p id="msg"></p></section>
+<aside><nav id="tools"><b>Parametri</b><button id="reset">↺ Ripristina</button></nav>
+<button id="auto">Applica valori consigliati</button>
+<p id="note" role="status"></p><hr><b>01　Sfondo</b>
+<label><span><input type="checkbox" id="remove" checked> Elimina colore</span><input type="color" id="key" value="#101010"></label>
+<p>Clicca sull’immagine per campionare il colore dall’originale. Verrà rimosso anche all’interno del disegno.</p>
+<label>Colore maglietta<input type="color" id="shirt" value="#101010"></label>
+<label>Tolleranza <output id="tolVal"></output></label><input id="tol" type="range" min="0" max="120" value="18">
+<hr><b>02　Retino a 45°</b>
+<label>Larghezza stampa (cm)<input id="cm" type="number" min="1" max="150" step="0.1" value="25"></label>
+<label>Frequenza <output id="freqVal"></output></label><input id="freq" type="range" min="10" max="60" value="28">
+<label>Copertura massima <output id="capVal"></output></label><input id="cap" type="range" min="20" max="100" value="72">
+<label>Diametro minimo <output id="minVal"></output></label><input id="min" type="range" min="0" max="0.6" step=".05" value=".25">
+<p>Riduci la copertura per lasciare più tessuto libero. Verifica il punto minimo con lo stampatore.</p>
+<button id="save">Esporta PNG trasparente ↓</button><button id="share">Condividi PNG</button><p id="status" role="status">Scegli AirDrop o un’app di stampa compatibile. Se manca la condivisione, salva il PNG e aprilo da File.</p><p>Nel RIP imposta la larghezza scelta e genera il bianco solo sotto i punti. La maglietta è visibile solo in anteprima.</p></aside></main>
+<script>
+const $=id=>document.getElementById(id), v=$('view'), ctx=v.getContext('2d'),src=document.createElement('canvas'),s=src.getContext('2d',{willReadFrequently:true})
+let data,result,nameBase='Esempio',timer
+function init(w,h,img){
+ $("note").textContent=""
+ $("remove").checked=true
+ src.width=v.width=w;src.height=v.height=h
+ if(img)s.drawImage(img,0,0)
+ else{
+ s.fillStyle='#101010';s.fillRect(0,0,w,h)
+ let g=s.createLinearGradient(0,100,0,1350)
+ ;['#fff2a5','#ff602e','#ec244c','#101010'].forEach((c,i)=>g.addColorStop(i/3,c))
+ s.fillStyle=g;s.beginPath();s.arc(1200,740,630,0,7);s.fill()
+ for(let i=0;i<8;i++){s.fillStyle='#101010';s.fillRect(0,740+i*77,w,8+i*6)}
+ s.fillStyle='white';s.textAlign='center';s.font='900 260px sans-serif';s.fillText('SOLARE',1200,1570)
+ }
+ data=s.getImageData(0,0,w,h);result=ctx.createImageData(w,h);render()
+}
+function show(){
+ let m=$('mode').selectedIndex
+ $('stage').classList.toggle('grid',m===1)
+ $('stage').style.backgroundColor=m===1?'':$('shirt').value
+ ctx.putImageData(m===2?data:result,0,0)
+}
+const ranks=Float32Array.from({length:5001},(_,i)=>{
+ const r2=i/10000
+ return Math.PI*r2-(r2>.25?4*(r2*Math.acos(.5/Math.sqrt(r2))-.5*Math.sqrt(r2-.25)):0)
+})
+function render(){
+ clearTimeout(timer)
+ $('tol').disabled=!$('remove').checked;let w=v.width,h=v.height,c=+$('cm').value,f=+$('freq').value,t=+$('tol').value,k=+$('cap').value/100,d=+$('min').value
+ for(let [id,val] of Object.entries({tol:t,freq:f+' LPI',cap:Math.round(k*100)+'%',min:d.toFixed(2)+' mm'}))$(id+'Val').value=val
+ $('share').disabled=$('save').disabled=true
+ if(c<1||c>150){$('msg').textContent='Inserisci una larghezza da 1 a 150 cm.';return}
+ const useKey=$('remove').checked;let dpi=w*2.54/c,p=dpi/f,a=p*Math.SQRT2,limit=Math.PI*(d*f/50.8)**2
+ let [r,g,b]=$('key').value.slice(1).match(/../g).map(x=>parseInt(x,16))
+ let max=Math.max(r,255-r,g,255-g,b,255-b),o=result.data,z=data.data,count=0
+ o.fill(0)
+ for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
+ if(!z[i+3])continue
+ let dist=Math.max(Math.abs(z[i]-r),Math.abs(z[i+1]-g),Math.abs(z[i+2]-b))
+ if(!useKey)dist=max;else if(dist<=t)continue
+ let area=k*Math.sqrt((dist-t)/(max-t))*z[i+3]/255
+ if(area<limit)continue
+ let u=(x+y+1)/a,l=(x-y)/a
+ u-=Math.round(u);l-=Math.round(l)
+ let rank=ranks[Math.round(10000*(u*u+l*l))]
+ if(area<1&&rank>area)continue
+ o[i]=z[i];o[i+1]=z[i+1];o[i+2]=z[i+2];o[i+3]=255;count++
+ }
+ $('info').textContent=w+' × '+h+' px · '+c+' × '+(c*h/w).toFixed(1)+' cm · '+Math.round(dpi)+' ppi'
+ $('coverage').textContent=(100*count/w/h).toFixed(1)+'% area stampata'
+ $('msg').textContent=nameBase+' — '+(!count?'Nessun punto visibile. Riduci il diametro minimo o la tolleranza.':p<6?'Pochi pixel per punto. Riduci gli LPI o la larghezza.':'Apri un PNG, JPEG o WebP. Elaborazione sul dispositivo.')
+ $('share').disabled=$('save').disabled=!count;show()
+}
+for(let id of ['tol','cm','freq','cap','min','key'])$(id).oninput=()=>{clearTimeout(timer);$('share').disabled=$('save').disabled=true;timer=setTimeout(render,100)}
+$('shirt').oninput=$('mode').onchange=show
+$('zoom').onclick=()=>$('zoom').textContent=$('stage').classList.toggle('zoom')?'Adatta':'Vedi al 100%'
+v.onclick=e=>{
+ let rect=v.getBoundingClientRect(),i=4*(Math.floor(e.offsetY*v.height/rect.height)*v.width+Math.floor(e.offsetX*v.width/rect.width))
+ if(data.data[i+3]){$('remove').checked=true;$('note').textContent='';$('key').value='#'+Array.from(data.data.slice(i,i+3),x=>x.toString(16).padStart(2,'0')).join('');render()}
+}
+async function load(file){
+ if(!file)return
+ let img=new Image(),url=URL.createObjectURL(file)
+ try{img.src=url;await img.decode()
+ let w=img.naturalWidth,h=img.naturalHeight
+ if(w*h>32000000||Math.max(w,h)>16000)throw Error()
+ nameBase=file.name.replace(/\.[^.]+$/,'');$('mode').selectedIndex=0;init(w,h,img)
+ }catch{$('msg').textContent='Immagine non leggibile o troppo grande. Prova un PNG entro 32 megapixel e 16000 px per lato.'}
+ finally{URL.revokeObjectURL(url)}
+}
+$('file').onchange=e=>load(e.target.files[0])
+document.ondragover=e=>e.preventDefault()
+document.ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])}
+$('share').onclick=()=>{
+ if(!navigator.share||!navigator.canShare){
+ $('status').textContent='Esporta il PNG e condividilo da File o Download.';return
+ }
+ const filename=nameBase+'-DTF-'+$('cm').value+'cm.png'
+ ctx.putImageData(result,0,0)
+ v.toBlob(async blob=>{
+ try{
+ if(!blob)throw Error()
+ const files=[new File([blob],filename,{type:'image/png'})]
+ if(!navigator.canShare({files}))throw Error()
+ await navigator.share({files})
+ $('status').textContent='PNG consegnato al menu di condivisione.'
+ }catch(err){
+ $('status').textContent=err.name==='AbortError'?'Condivisione annullata.':'Esporta il PNG e condividilo da File o Download.'
+ }
+ })
+ show()
+}
+$('save').onclick=()=>{
+ ctx.putImageData(result,0,0)
+ let filename=nameBase+'-DTF-'+$('cm').value+'cm.png'
+ v.toBlob(blob=>{if(!blob)return alert('Esportazione fallita')
+ let link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000)})
+ show()
+}
+
+const controls=['key','shirt','tol','cm','freq','cap','min','remove']
+for(const id of controls) $(id).addEventListener('input',()=>{
+ $('note').textContent=''
+ if(id==='key')$('remove').checked=true
+ if(id==='remove')render()
+})
+$('reset').onclick=()=>{
+ for(const id of controls.slice(0,-1))$(id).value=$(id).defaultValue
+ $('remove').checked=true
+ $('mode').selectedIndex=0
+ render()
+ $('note').textContent='Valori iniziali ripristinati. Larghezza 25 cm.'
+}
+$('auto').onclick=()=>{
+ const width=+$('cm').value
+ if(width<1||width>150){$('note').textContent='Controlla la larghezza di stampa.';return}
+ const w=v.width,h=v.height,z=data.data
+ const rgb=i=>[z[i],z[i+1],z[i+2]]
+ const delta=(i,c)=>Math.max(Math.abs(z[i]-c[0]),Math.abs(z[i+1]-c[1]),Math.abs(z[i+2]-c[2]))
+ const edge=[]
+ for(let j=0;j<256;j++){
+  const x=Math.floor(w*j/256),y=Math.floor(h*j/256)
+  edge.push(x*4,((h-1)*w+x)*4,y*w*4,(y*w+w-1)*4)
+ }
+ const opaque=edge.filter(i=>z[i+3]>245)
+ const median=[0,1,2].map(k=>opaque.map(i=>z[i+k]).sort((a,b)=>a-b)[opaque.length>>1]||0)
+ const diffs=opaque.map(i=>delta(i,median)).sort((a,b)=>a-b)
+ const uniform=opaque.length>edge.length*.85 && diffs[Math.floor(opaque.length*.72)]<=24
+ const tolerance=uniform?Math.min(35,6+diffs[Math.floor(opaque.length*.72)]):0
+ let total=0,ink=0,details=0,contrast=0,visible=0
+ const step=Math.max(1,Math.floor(Math.sqrt(w*h/60000)))
+ for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){
+  total++
+  const i=4*(y*w+x)
+  if(z[i+3]<16)continue
+  visible++
+  const d=delta(i,median)
+  if(uniform&&d<=tolerance)continue
+  ink++
+  contrast+=d
+  if((x>=step&&delta(i-step*4,rgb(i))>45)||(y>=step&&delta(i-step*w*4,rgb(i))>45))details++
+ }
+ const remove=uniform&&ink>0
+ $('remove').checked=remove
+ if(remove)$('key').value='#'+median.map(n=>n.toString(16).padStart(2,'0')).join('')
+ $('tol').value=remove?tolerance:0
+ const fine=details>ink*.1,dense=(remove?ink:visible)>total*.6
+ const dpi=w*2.54/width
+ $('freq').value=Math.max(10,Math.min(fine?36:28,Math.floor(dpi/7)))
+ $('cap').value=remove&&contrast<ink*95?83:fine?78:dense?66:73
+ $('min').value=fine?.2:.25
+ $('mode').selectedIndex=0
+ render()
+ $('note').textContent=(remove?'Sfondo stimato dai bordi. Controlla il colore selezionato.':'Rimozione colore disattivata per preservare il soggetto.')+' '+(fine?'Priorità ai dettagli.':dense?'Copertura ridotta per le aree estese.':'Copertura intermedia.')+' Frequenza calcolata per '+width+' cm.'
+}
+init(2400,1700)
+</script></html>

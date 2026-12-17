@@ -1,0 +1,1 @@
+{"name": "Retino Studio DTF", "short_name": "Retino", "display": "standalone", "start_url": "./", "background_color": "#eeefea", "theme_color": "#103f38", "icons": [{"src": "./Retino.png", "sizes": "512x512", "type": "image/png"}, {"src": "./small.png", "sizes": "192x192", "type": "image/png"}], "id": "./", "scope": "./", "lang": "it", "prefer_related_applications": false}
